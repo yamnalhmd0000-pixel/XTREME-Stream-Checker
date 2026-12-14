@@ -26,7 +26,7 @@ def check(url, timeout=8):
         with urlopen(Request(url, headers={"User-Agent": "XTREME-Stream-Checker/0.1"}), timeout=timeout) as response:
             latency = round((time.monotonic()-start)*1000)
             # read1 avoids waiting for the entire sample on slow live streams.
-            data = response.read1(8192)
+            data = bytearray(response.read1(8192))
             # A single read can split the signature across TCP packets.
             eof = not data
             while data:
@@ -50,7 +50,7 @@ def check(url, timeout=8):
             if result["format"] == "HLS":
                 result["playlist"] = (
                     {"error": "playlist_too_large"} if len(data) > 65536
-                    else inspect_playlist(data) if eof
+                    else inspect_playlist(bytes(data)) if eof
                     else {"error": "playlist_incomplete"}
                 )
             return result
