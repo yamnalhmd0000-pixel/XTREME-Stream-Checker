@@ -8,6 +8,10 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(detect(b"#EXTM3U\n"), "M3U")
     def test_ts(self):
         self.assertEqual(detect((b"\x47"+bytes(187))*3), "MPEG-TS")
+    def test_unaligned_ts(self):
+        self.assertEqual(detect(b"prefix"+(b"\x47"+bytes(187))*3), "MPEG-TS")
+    def test_truncated_ts(self):
+        self.assertEqual(detect((b"\x47"+bytes(187))*2), "unknown")
     def test_unknown(self):
         self.assertEqual(detect(b"<html>"), "unknown")
 
