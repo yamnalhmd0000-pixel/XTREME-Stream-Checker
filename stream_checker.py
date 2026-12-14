@@ -24,6 +24,14 @@ def check(url, timeout=8):
             latency = round((time.monotonic()-start)*1000)
             # read1 avoids waiting for the entire sample on slow live streams.
             data = response.read1(8192)
+            # A single read can split the signature across TCP packets.
+            while data and len(data) < 564 and detect(data) == "unknown":
+                if time.monotonic() - start >= timeout:
+                    return {"error": "timeout"}
+                chunk = response.read1(8192 - len(data))
+                if not chunk:
+                    break
+                data += chunk
             if time.monotonic() - start > timeout:
                 return {"error": "timeout"}
             elapsed = round((time.monotonic()-start)*1000)
