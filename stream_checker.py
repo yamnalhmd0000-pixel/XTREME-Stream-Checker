@@ -5,12 +5,14 @@ import json
 import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 def detect(data):
     if data.lstrip().startswith(b"#EXTM3U"):
         return "HLS" if b"#EXT-X-" in data else "M3U"
-    if len(data) >= 377 and all(data[i] == 0x47 for i in (0, 188, 376)):
-        return "MPEG-TS"
+    for offset in range(min(188, max(0, len(data)-376))):
+        if all(data[offset+i] == 0x47 for i in (0, 188, 376)):
+            return "MPEG-TS"
     return "unknown"
 
 def check(url, timeout=8):
@@ -21,8 +23,15 @@ def check(url, timeout=8):
         with urlopen(Request(url, headers={"User-Agent": "XTREME-Stream-Checker/0.1"}), timeout=timeout) as response:
             latency = round((time.monotonic()-start)*1000)
             data = response.read(8192)
+            elapsed = round((time.monotonic()-start)*1000)
             return {"status": response.status, "response_ms": latency,
-                    "format": detect(data), "sample_bytes": len(data)}
+                    "format": detect(data), "sample_bytes": len(data),
+                    "elapsed_ms": elapsed}
+    except HTTPError as exc:
+        exc.close()
+        return {"error": "HTTPError", "status": exc.code}
+    except (TimeoutError, URLError) as exc:
+        return {"error": "timeout" if isinstance(getattr(exc, "reason", exc), TimeoutError) else "connection_error"}
     except Exception as exc:
         return {"error": type(exc).__name__}
 
