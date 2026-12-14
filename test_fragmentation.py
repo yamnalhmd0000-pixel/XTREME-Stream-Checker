@@ -11,7 +11,7 @@ class FragmentationTests(unittest.TestCase):
         with patch("stream_checker.urlopen", return_value=response):
             return check("http://127.0.0.1/synthetic")
     def test_fragmented_hls(self):
-        self.assertEqual(self.sample([b"#EXTM3U\n", b"#EXT-X-VERSION:3\n"])["format"], "HLS")
+        self.assertEqual(self.sample([b"#EXTM3U\n", b"#EXT-X-VERSION:3\n", b""])["format"], "HLS")
     def test_fragmented_ts(self):
         packet = b"\x47" + bytes(187)
         self.assertEqual(self.sample([packet[:20], packet[20:], packet, packet])["format"], "MPEG-TS")
