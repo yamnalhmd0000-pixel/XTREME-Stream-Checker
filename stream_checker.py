@@ -18,6 +18,8 @@ def detect(data):
 def check(url, timeout=8):
     start = time.monotonic()
     try:
+        if not 0 < timeout <= 120:
+            raise ValueError("Invalid timeout")
         if urlsplit(url).scheme not in ("http", "https"):
             raise ValueError("HTTP(S) required")
         with urlopen(Request(url, headers={"User-Agent": "XTREME-Stream-Checker/0.1"}), timeout=timeout) as response:
@@ -25,7 +27,7 @@ def check(url, timeout=8):
             # read1 avoids waiting for the entire sample on slow live streams.
             data = response.read1(8192)
             # A single read can split the signature across TCP packets.
-            while data and len(data) < 564 and detect(data) == "unknown":
+            while data and len(data) < 8192 and detect(data) in ("unknown", "M3U"):
                 if time.monotonic() - start >= timeout:
                     return {"error": "timeout"}
                 chunk = response.read1(8192 - len(data))
