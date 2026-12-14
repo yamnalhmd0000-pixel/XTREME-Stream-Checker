@@ -3,6 +3,7 @@ import argparse
 import concurrent.futures
 import json
 import time
+from hls_inspect import inspect_playlist
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -27,19 +28,32 @@ def check(url, timeout=8):
             # read1 avoids waiting for the entire sample on slow live streams.
             data = response.read1(8192)
             # A single read can split the signature across TCP packets.
-            while data and len(data) < 8192 and detect(data) in ("unknown", "M3U"):
+            eof = not data
+            while data:
+                kind = detect(data)
+                limit = 65537 if kind == "HLS" else 8192
+                if len(data) >= limit or kind == "MPEG-TS":
+                    break
                 if time.monotonic() - start >= timeout:
                     return {"error": "timeout"}
-                chunk = response.read1(8192 - len(data))
+                chunk = response.read1(min(8192, limit - len(data)))
                 if not chunk:
+                    eof = True
                     break
                 data += chunk
             if time.monotonic() - start > timeout:
                 return {"error": "timeout"}
             elapsed = round((time.monotonic()-start)*1000)
-            return {"status": response.status, "response_ms": latency,
-                    "format": detect(data), "sample_bytes": len(data),
-                    "elapsed_ms": elapsed}
+            result = {"status": response.status, "response_ms": latency,
+                      "format": detect(data), "sample_bytes": len(data),
+                      "elapsed_ms": elapsed}
+            if result["format"] == "HLS":
+                result["playlist"] = (
+                    {"error": "playlist_too_large"} if len(data) > 65536
+                    else inspect_playlist(data) if eof
+                    else {"error": "playlist_incomplete"}
+                )
+            return result
     except HTTPError as exc:
         exc.close()
         return {"error": "HTTPError", "status": exc.code}
