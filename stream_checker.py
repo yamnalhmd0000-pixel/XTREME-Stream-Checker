@@ -22,7 +22,10 @@ def check(url, timeout=8):
             raise ValueError("HTTP(S) required")
         with urlopen(Request(url, headers={"User-Agent": "XTREME-Stream-Checker/0.1"}), timeout=timeout) as response:
             latency = round((time.monotonic()-start)*1000)
-            data = response.read(8192)
+            # read1 avoids waiting for the entire sample on slow live streams.
+            data = response.read1(8192)
+            if time.monotonic() - start > timeout:
+                return {"error": "timeout"}
             elapsed = round((time.monotonic()-start)*1000)
             return {"status": response.status, "response_ms": latency,
                     "format": detect(data), "sample_bytes": len(data),
@@ -38,10 +41,13 @@ def check(url, timeout=8):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("urls", nargs="+")
+    parser.add_argument("--timeout", type=float, default=8, choices=None)
     parser.add_argument("--workers", type=int, default=4, choices=range(1,17))
     args = parser.parse_args()
+    if not 0 < args.timeout <= 120:
+        parser.error("--timeout must be greater than 0 and at most 120 seconds")
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for i, result in enumerate(pool.map(check, args.urls), 1):
+        for i, result in enumerate(pool.map(lambda url: check(url, args.timeout), args.urls), 1):
             print(json.dumps({"input": i, **result}))
 
 if __name__ == "__main__":
