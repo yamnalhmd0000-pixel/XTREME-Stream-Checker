@@ -6,7 +6,15 @@ class FragmentationTests(unittest.TestCase):
     def sample(self, chunks):
         response = MagicMock()
         response.status = 200
-        response.read1.side_effect = chunks
+        pending = list(chunks)
+        def read1(size):
+            if not pending:
+                return b""
+            chunk = pending.pop(0)
+            if len(chunk) > size:
+                pending.insert(0, chunk[size:])
+            return chunk[:size]
+        response.read1.side_effect = read1
         response.__enter__.return_value = response
         with patch("stream_checker.urlopen", return_value=response):
             return check("http://127.0.0.1/synthetic")
@@ -46,3 +54,12 @@ class FragmentationTests(unittest.TestCase):
         self.assertEqual(result["ts_sample"]["continuity"], {
             "continuity_errors": 1, "duplicate_packets": 1,
             "invalid_packets": 0, "discontinuities": 0})
+
+    def test_ts_late_gap_and_sample_cap(self):
+        def packet(cc):
+            return bytes((0x47, 0, 100, 0x10 | (cc % 16))) + bytes(184)
+        result = self.sample([packet(0) + packet(1) + packet(2),
+                              b"".join(packet(i) for i in range(4, 60))])
+        self.assertEqual(result["sample_bytes"], 8192)
+        self.assertEqual(result["ts_sample"]["complete_packets"], 43)
+        self.assertEqual(result["ts_sample"]["continuity"]["continuity_errors"], 1)
