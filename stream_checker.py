@@ -4,6 +4,7 @@ import concurrent.futures
 import json
 import time
 from hls_inspect import inspect_playlist
+from ts_continuity import analyze_packets
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -17,13 +18,14 @@ def detect(data):
     return "unknown"
 
 def inspect_ts_sample(data):
-    """Count complete aligned packets and sync losses, not playback validity."""
+    """Count complete aligned packets and sync losses, including continuity, not playback validity."""
     for offset in range(min(188, max(0, len(data)-376))):
         if all(data[offset+i] == 0x47 for i in (0, 188, 376)):
             count = (len(data) - offset) // 188
             losses = sum(data[offset+i*188] != 0x47 for i in range(count))
             return {"complete_packets": count, "sync_losses": losses,
-                    "trailing_bytes": (len(data)-offset) % 188}
+                    "trailing_bytes": (len(data)-offset) % 188,
+                    "continuity": analyze_packets(data, offset)}
     return None
 
 def check(url, timeout=8):
