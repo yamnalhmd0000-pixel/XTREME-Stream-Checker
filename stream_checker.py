@@ -16,6 +16,16 @@ def detect(data):
             return "MPEG-TS"
     return "unknown"
 
+def inspect_ts_sample(data):
+    """Count complete aligned packets and sync losses, not playback validity."""
+    for offset in range(min(188, max(0, len(data)-376))):
+        if all(data[offset+i] == 0x47 for i in (0, 188, 376)):
+            count = (len(data) - offset) // 188
+            losses = sum(data[offset+i*188] != 0x47 for i in range(count))
+            return {"complete_packets": count, "sync_losses": losses,
+                    "trailing_bytes": (len(data)-offset) % 188}
+    return None
+
 def check(url, timeout=8):
     start = time.monotonic()
     try:
@@ -47,6 +57,8 @@ def check(url, timeout=8):
             result = {"status": response.status, "response_ms": latency,
                       "format": detect(data), "sample_bytes": len(data),
                       "elapsed_ms": elapsed}
+            if result["format"] == "MPEG-TS":
+                result["ts_sample"] = inspect_ts_sample(data)
             if result["format"] == "HLS":
                 result["playlist"] = (
                     {"error": "playlist_too_large"} if len(data) > 65536
