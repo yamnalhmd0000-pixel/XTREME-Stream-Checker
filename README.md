@@ -19,6 +19,8 @@ Replace the example URL with a stream you are authorized to inspect. Output is J
 
 - Complete HLS responses are structurally inspected up to 64 KiB; oversized responses are flagged. Referenced segments are never fetched or printed.
 
+- MPEG-TS samples report complete aligned packets, sync losses and trailing bytes. This does not validate continuity counters or sustained playback.
+
 ## Limitations
 
 Early development: signature detection is not playback validation. HLS segments, subscription expiration and sustained reliability are not yet checked. Socket timeouts are not total deadlines.
@@ -32,5 +34,7 @@ Report reproducible issues with synthetic streams and sanitized logs. Never publ
 أداة مجانية مفتوحة المصدر لفحص روابط البث المصرح بها وقياس زمن الاستجابة. المشروع في مرحلة تطوير أولية ولا يضمن صلاحية الاشتراك أو استمرار التشغيل. راجع USAGE.md.
 
 عند اكتشاف HLS تُحلّل القائمة المكتملة حتى 64 كيلوبايت، دون جلب روابط المقاطع أو عرضها. لا يثبت ذلك قابلية التشغيل أو استمرارية البث، ولا تزال المهلة الإجمالية الصارمة غير مضمونة.
+
+تعرض عينات MPEG-TS عدد الحزم المكتملة وأخطاء التزامن والبايتات المتبقية؛ ولا تتحقق بعد من عدادات الاستمرارية أو التشغيل المستمر.
 
 License: MIT.
