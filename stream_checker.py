@@ -44,7 +44,7 @@ def check(url, timeout=8):
             while data:
                 kind = detect(data)
                 limit = 65537 if kind == "HLS" else 8192
-                if len(data) >= limit or kind == "MPEG-TS":
+                if len(data) >= limit:
                     break
                 if time.monotonic() - start >= timeout:
                     return {"error": "timeout"}
