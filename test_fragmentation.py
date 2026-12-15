@@ -27,10 +27,22 @@ class FragmentationTests(unittest.TestCase):
         packet = b"\x47" + bytes(187)
         result = self.sample([b"abc" + packet * 3 + bytes(188) + b"tail"])
         self.assertEqual(result["ts_sample"], {
-            "complete_packets": 4, "sync_losses": 1, "trailing_bytes": 4})
+            "complete_packets": 4, "sync_losses": 1, "trailing_bytes": 4,
+            "continuity": {"continuity_errors": 0, "duplicate_packets": 0,
+                           "invalid_packets": 4, "discontinuities": 0}})
 
     def test_ts_partial_packet(self):
         packet = b"\x47" + bytes(187)
         result = self.sample([packet * 2 + b"\x47"])
         self.assertEqual(result["ts_sample"], {
-            "complete_packets": 2, "sync_losses": 0, "trailing_bytes": 1})
+            "complete_packets": 2, "sync_losses": 0, "trailing_bytes": 1,
+            "continuity": {"continuity_errors": 0, "duplicate_packets": 0,
+                           "invalid_packets": 2, "discontinuities": 0}})
+
+    def test_ts_continuity_integration(self):
+        def packet(cc):
+            return bytes((0x47, 0, 100, 0x10 | cc)) + bytes(184)
+        result = self.sample([packet(0) + packet(2) + packet(2)])
+        self.assertEqual(result["ts_sample"]["continuity"], {
+            "continuity_errors": 1, "duplicate_packets": 1,
+            "invalid_packets": 0, "discontinuities": 0})
