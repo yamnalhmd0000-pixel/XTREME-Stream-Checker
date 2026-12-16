@@ -28,6 +28,17 @@ def inspect_ts_sample(data):
                     "continuity": analyze_packets(data, offset)}
     return None
 
+def read_with_budget(response, size, deadline):
+    """Bound each body read by the remaining budget (CPython HTTPResponse)."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError()
+    # HTTPResponse exposes a buffered socket stream; the connection may
+    # already have detached its socket when Connection: close is used.
+    response.fp.raw._sock.settimeout(remaining)
+    return response.read1(size)
+
+
 def check(url, timeout=8):
     start = time.monotonic()
     try:
@@ -41,7 +52,7 @@ def check(url, timeout=8):
             if time.monotonic() - start >= timeout:
                 return {"error": "timeout"}
             # read1 avoids waiting for the entire sample on slow live streams.
-            data = bytearray(response.read1(8192))
+            data = bytearray(read_with_budget(response, 8192, start + timeout))
             # A single read can split the signature across TCP packets.
             eof = not data
             while data:
@@ -51,7 +62,7 @@ def check(url, timeout=8):
                     break
                 if time.monotonic() - start >= timeout:
                     return {"error": "timeout"}
-                chunk = response.read1(min(8192, limit - len(data)))
+                chunk = read_with_budget(response, min(8192, limit - len(data)), start + timeout)
                 if not chunk:
                     eof = True
                     break
