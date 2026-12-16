@@ -85,8 +85,10 @@ def main():
     if not 0 < args.timeout <= 120:
         parser.error("--timeout must be greater than 0 and at most 120 seconds")
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for i, result in enumerate(pool.map(lambda url: check(url, args.timeout), args.urls), 1):
-            print(json.dumps({"input": i, **result}))
+        pending = {pool.submit(check, url, args.timeout): i
+                   for i, url in enumerate(args.urls, 1)}
+        for future in concurrent.futures.as_completed(pending):
+            print(json.dumps({"input": pending[future], **future.result()}), flush=True)
 
 if __name__ == "__main__":
     main()
