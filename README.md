@@ -19,7 +19,7 @@ Replace the example URL with a stream you are authorized to inspect. Output is J
 
 - Complete HLS responses are structurally inspected up to 64 KiB; oversized responses are flagged. Referenced segments are never fetched or printed.
 
-- MPEG-TS samples report complete aligned packets, sync losses and trailing bytes. This does not validate continuity counters or sustained playback.
+- MPEG-TS samples report complete aligned packets, sync losses and trailing bytes. Samples are bounded to 8192 bytes and include continuity-counter errors, duplicate and damaged packets, and declared discontinuities. These are sample-level diagnostics, not proof of sustained playback.
 
 ## Limitations
 
@@ -35,6 +35,6 @@ Report reproducible issues with synthetic streams and sanitized logs. Never publ
 
 عند اكتشاف HLS تُحلّل القائمة المكتملة حتى 64 كيلوبايت، دون جلب روابط المقاطع أو عرضها. لا يثبت ذلك قابلية التشغيل أو استمرارية البث، ولا تزال المهلة الإجمالية الصارمة غير مضمونة.
 
-تعرض عينات MPEG-TS عدد الحزم المكتملة وأخطاء التزامن والبايتات المتبقية؛ ولا تتحقق بعد من عدادات الاستمرارية أو التشغيل المستمر.
+تعرض عينات MPEG-TS عدد الحزم المكتملة وأخطاء التزامن والبايتات المتبقية؛ وتحلل أخطاء عدادات الاستمرارية والحزم المكررة والتالفة والانقطاعات المعلنة ضمن عينة لا تتجاوز 8192 بايت. لا تثبت هذه النتائج استمرار التشغيل.
 
 License: MIT.
