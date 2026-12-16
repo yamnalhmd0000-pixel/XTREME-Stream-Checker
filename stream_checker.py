@@ -35,8 +35,16 @@ def read_with_budget(response, size, deadline):
         raise TimeoutError()
     # HTTPResponse exposes a buffered socket stream; the connection may
     # already have detached its socket when Connection: close is used.
-    response.fp.raw._sock.settimeout(remaining)
-    return response.read1(size)
+    fp = getattr(response, "fp", None)
+    raw = getattr(fp, "raw", None)
+    sock = getattr(raw, "_sock", None)
+    if sock is not None:
+        sock.settimeout(remaining)
+    # Closed responses and in-memory test doubles may have no socket.
+    data = response.read1(size)
+    if time.monotonic() >= deadline:
+        raise TimeoutError()
+    return data
 
 
 def check(url, timeout=8):
