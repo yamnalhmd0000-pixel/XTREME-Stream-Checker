@@ -37,6 +37,9 @@ def check(url, timeout=8):
             raise ValueError("HTTP(S) required")
         with urlopen(Request(url, headers={"User-Agent": "XTREME-Stream-Checker/0.1"}), timeout=timeout) as response:
             latency = round((time.monotonic()-start)*1000)
+            # Do not begin sampling if connection setup exhausted the budget.
+            if time.monotonic() - start >= timeout:
+                return {"error": "timeout"}
             # read1 avoids waiting for the entire sample on slow live streams.
             data = bytearray(response.read1(8192))
             # A single read can split the signature across TCP packets.
@@ -53,7 +56,7 @@ def check(url, timeout=8):
                     eof = True
                     break
                 data += chunk
-            if time.monotonic() - start > timeout:
+            if time.monotonic() - start >= timeout:
                 return {"error": "timeout"}
             elapsed = round((time.monotonic()-start)*1000)
             result = {"status": response.status, "response_ms": latency,
