@@ -21,7 +21,7 @@ class DeadlineTests(unittest.TestCase):
         response.__enter__.return_value = response
         response.read1.return_value = b"#EXTM3U"
         with patch("stream_checker.urlopen", return_value=response), patch(
-            "stream_checker.time.monotonic", side_effect=[0, 1, 1, 9]
+            "stream_checker.time.monotonic", side_effect=[0, 1, 1, 2, 9]
         ):
             self.assertEqual(check("http://127.0.0.1/synthetic", 8),
                              {"error": "timeout"})
