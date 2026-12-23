@@ -92,8 +92,13 @@ def check(url, timeout=8):
             return result
     except HTTPError as exc:
         exc.close()
+        # A late HTTP or transport failure must not mask an exhausted budget.
+        if time.monotonic() - start >= timeout:
+            return {"error": "timeout"}
         return {"error": "HTTPError", "status": exc.code}
     except (TimeoutError, URLError) as exc:
+        if time.monotonic() - start >= timeout:
+            return {"error": "timeout"}
         return {"error": "timeout" if isinstance(getattr(exc, "reason", exc), TimeoutError) else "connection_error"}
     except Exception as exc:
         return {"error": type(exc).__name__}
