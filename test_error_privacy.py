@@ -29,3 +29,19 @@ class ErrorPrivacyTests(unittest.TestCase):
                    side_effect=URLError(TimeoutError("synthetic"))):
             self.assertEqual(check("http://127.0.0.1/synthetic"),
                              {"error": "timeout"})
+
+    def test_late_http_error_is_timeout_and_closes_body(self):
+        # Exhausted budget takes precedence / المهلة المنتهية لها الأولوية.
+        url = "http://127.0.0.1/synthetic"
+        body = io.BytesIO(b"synthetic")
+        error = HTTPError(url, 503, "synthetic", {}, body)
+        with patch("stream_checker.time.monotonic", side_effect=[0, 8]), \
+             patch("stream_checker.urlopen", side_effect=error):
+            self.assertEqual(check(url), {"error": "timeout"})
+        self.assertTrue(body.closed)
+
+    def test_late_connection_error_is_timeout(self):
+        with patch("stream_checker.time.monotonic", side_effect=[0, 9]), \
+             patch("stream_checker.urlopen", side_effect=URLError("synthetic")):
+            self.assertEqual(check("http://127.0.0.1/synthetic"),
+                             {"error": "timeout"})
