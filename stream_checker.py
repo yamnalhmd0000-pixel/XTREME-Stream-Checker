@@ -96,10 +96,14 @@ def check(url, timeout=8):
         if time.monotonic() - start >= timeout:
             return {"error": "timeout"}
         return {"error": "HTTPError", "status": exc.code}
-    except (TimeoutError, URLError) as exc:
-        if time.monotonic() - start >= timeout:
+    except TimeoutError:
+        # A known timeout needs no further clock check.
+        # المهلة المؤكدة لا تحتاج إلى قراءة الساعة مجدداً.
+        return {"error": "timeout"}
+    except URLError as exc:
+        if isinstance(exc.reason, TimeoutError) or time.monotonic() - start >= timeout:
             return {"error": "timeout"}
-        return {"error": "timeout" if isinstance(getattr(exc, "reason", exc), TimeoutError) else "connection_error"}
+        return {"error": "connection_error"}
     except Exception as exc:
         return {"error": type(exc).__name__}
 
