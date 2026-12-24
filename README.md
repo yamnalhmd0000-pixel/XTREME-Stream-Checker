@@ -45,3 +45,9 @@ License: MIT.
 Each `#EXT-X-STREAM-INF` entry must be followed by a variant URI on the next nonempty line; otherwise inspection reports `missing_variant`. This is a structural check only: variant URLs are not fetched and playback is not verified.
 
 يجب أن يلي كل وسم `#EXT-X-STREAM-INF` رابط قائمة فرعية في السطر غير الفارغ التالي، وإلا تظهر نتيجة `missing_variant`. هذا فحص بنيوي فقط، ولا يتم الاتصال بالروابط الفرعية أو إثبات قابلية التشغيل.
+
+### MPEG-TS duplicate diagnostics / تشخيص تكرار الحزم
+
+For each PID, one byte-identical payload packet repetition is tolerated; further consecutive identical repetitions count as both duplicates and continuity errors. This sample heuristic does not establish playback reliability.
+
+لكل PID يُسمح بتكرار واحد لحزمة حمولة متطابقة بايتياً؛ ويُحسب كل تكرار متتالٍ إضافي ضمن الحزم المكررة وأخطاء الاستمرارية معاً. هذا تشخيص للعينة وليس إثباتاً لاستقرار التشغيل.
