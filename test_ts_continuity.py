@@ -41,3 +41,15 @@ class ContinuityTests(unittest.TestCase):
         self.assertEqual(analyze_packets(data, 17)["continuity_errors"], 0)
         with self.assertRaises(ValueError):
             analyze_packets(data, 188)
+
+    def test_excessive_duplicates_per_pid(self):
+        p = packet(3)
+        result = analyze_packets(p + p + packet(7, 257) + p + p + packet(4))
+        self.assertEqual(result["duplicate_packets"], 3)
+        self.assertEqual(result["continuity_errors"], 2)
+
+    def test_duplicate_allowance_resets_on_counter_progress(self):
+        p, q = packet(15), packet(0)
+        result = analyze_packets(p + p + q + q)
+        self.assertEqual(result["duplicate_packets"], 2)
+        self.assertEqual(result["continuity_errors"], 0)
