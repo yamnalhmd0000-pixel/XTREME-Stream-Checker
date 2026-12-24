@@ -38,3 +38,10 @@ Report reproducible issues with synthetic streams and sanitized logs. Never publ
 تعرض عينات MPEG-TS عدد الحزم المكتملة وأخطاء التزامن والبايتات المتبقية؛ وتحلل أخطاء عدادات الاستمرارية والحزم المكررة والتالفة والانقطاعات المعلنة ضمن عينة لا تتجاوز 8192 بايت. لا تثبت هذه النتائج استمرار التشغيل.
 
 License: MIT.
+
+
+### HLS master playlist validation / التحقق من قائمة HLS الرئيسية
+
+Each `#EXT-X-STREAM-INF` entry must be followed by a variant URI on the next nonempty line; otherwise inspection reports `missing_variant`. This is a structural check only: variant URLs are not fetched and playback is not verified.
+
+يجب أن يلي كل وسم `#EXT-X-STREAM-INF` رابط قائمة فرعية في السطر غير الفارغ التالي، وإلا تظهر نتيجة `missing_variant`. هذا فحص بنيوي فقط، ولا يتم الاتصال بالروابط الفرعية أو إثبات قابلية التشغيل.
