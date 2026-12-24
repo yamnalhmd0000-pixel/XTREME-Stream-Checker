@@ -41,3 +41,17 @@ class HLSIntegrationTests(unittest.TestCase):
             result = check("http://127.0.0.1/fixture")
         self.assertEqual(result["playlist"]["error"], "playlist_too_large")
         self.assertEqual(result["sample_bytes"], 65537)
+
+
+class HLSMasterStructureTests(unittest.TestCase):
+    def test_missing_variant(self):
+        from hls_inspect import inspect_playlist
+        for suffix in (b"", b"#EXT-X-ENDLIST\n", b"#EXT-X-STREAM-INF:BANDWIDTH=200\nnext.m3u8\n"):
+            with self.subTest(suffix=suffix):
+                result = inspect_playlist(b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n" + suffix)
+                self.assertEqual(result, {"error": "missing_variant"})
+
+    def test_valid_variant(self):
+        from hls_inspect import inspect_playlist
+        result = inspect_playlist(b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\nvariant.m3u8\n")
+        self.assertEqual(result, {"kind": "master", "segments": 0})
