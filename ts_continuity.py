@@ -26,13 +26,17 @@ def analyze_packets(data, offset=0):
             discontinuities += 1
             previous.pop(pid, None)
         old = previous.get(pid)
+        repeated_now = False
         if old is not None:
-            old_cc, old_packet = old
+            old_cc, old_packet, repeated = old
             expected = (old_cc + bool(control & 1)) & 15
             if control & 1 and cc == old_cc and packet == old_packet:
                 duplicates += 1
+                repeated_now = True
+                if repeated:
+                    errors += 1
             elif cc != expected:
                 errors += 1
-        previous[pid] = (cc, bytes(packet))
+        previous[pid] = (cc, bytes(packet), repeated_now)
     return {"continuity_errors": errors, "duplicate_packets": duplicates,
             "invalid_packets": invalid, "discontinuities": discontinuities}
