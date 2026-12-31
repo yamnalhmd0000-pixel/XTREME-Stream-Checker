@@ -11,6 +11,10 @@ def inspect_playlist(data):
     if not lines or lines[0] != "#EXTM3U":
         return {"error": "invalid_header"}
     if any(line.startswith("#EXT-X-STREAM-INF:") for line in lines):
+        for index, line in enumerate(lines):
+            if line.startswith("#EXT-X-STREAM-INF:"):
+                if index + 1 == len(lines) or lines[index + 1].startswith("#"):
+                    return {"error": "missing_variant"}
         return {"kind": "master", "segments": 0}
     durations = []
     pending = None
